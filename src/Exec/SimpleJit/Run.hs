@@ -2,15 +2,13 @@
 
 module Exec.SimpleJit.Run (executeBFProgram) where
 
-import Data.Bits ((.&.))
 import qualified Data.ByteString.Char8 as BS
 import Data.Word (Word64)
 import Exec.SimpleJit.Ast (optimizeProgram)
 import Exec.SimpleJit.Build (emitProgram)
 import Exec.SimpleJit.Common (i32Lit)
-import Exec.SimpleJit.Runtime (CRuntimeState, JitRuntime (cRuntimeState), PanicCb, ReadCb, WriteCb, createJitRuntime, runtimePtrTy)
+import Exec.SimpleJit.Runtime (CRuntimeState, JitRuntime (cRuntimeState), runtimePtrTy)
 import Foreign (Ptr)
-import Foreign.C (peekCString)
 import Foreign.ForeignPtr (withForeignPtr)
 import Foreign.Ptr
   ( FunPtr,
@@ -18,8 +16,6 @@ import Foreign.Ptr
     castPtrToFunPtr,
     wordPtrToPtr,
   )
-import GHC.IO.Handle (hFlush)
-import GHC.IO.Handle.FD (stderr, stdin, stdout)
 import qualified LLVM.AST as AST
 import qualified LLVM.AST.Type as T
 import LLVM.Analysis
@@ -56,35 +52,12 @@ import LLVM.Target
   ( withHostTargetMachine,
   )
 import Parse (BFProgram)
-import Data.Char (ord)
-import GHC.Char (chr)
 
 type EntryFn = Ptr CRuntimeState -> IO Word64
 
-stdinRead :: ReadCb
-stdinRead _rt = do
-  bs <- BS.hGet stdin 1
-  pure $
-    if BS.null bs
-      then 0
-      else fromIntegral (ord (BS.head bs))
-
-stdoutWrite :: WriteCb
-stdoutWrite _rt x = do
-  BS.hPut stdout (BS.singleton (chr $ fromIntegral (x .&. 0xFF)))
-  hFlush stdout
-
-stderrPanic :: PanicCb
-stderrPanic _rt cmsg = do
-  msg <- peekCString cmsg
-  BS.hPutStrLn stderr (BS.pack ("BF runtime error: " ++ msg))
-  hFlush stderr
-
-executeBFProgram :: BFProgram -> IO ()
-executeBFProgram program =
+executeBFProgram :: JitRuntime -> BFProgram -> IO Word64
+executeBFProgram initRt program =
   withContext $ \ctx -> do
-    initialRuntime <- createJitRuntime 10000 stdinRead stdoutWrite stderrPanic
-
     withModuleFromAST ctx (buildBFModule program) $ \mExpr -> do
       verifyModuleOrFail "expr (before opt)" mExpr
 
@@ -114,15 +87,15 @@ executeBFProgram program =
           case symResult of
             Left err -> do
               putStrLn $ "[orc] lookup failed: " ++ show err
+              pure 2
             Right sym -> do
               let addr = jitSymbolAddress sym
               putStrLn $ "[orc] entry address = " ++ show addr
 
               let entryFun = jitSymbolToEntryFun addr
 
-              withForeignPtr (cRuntimeState initialRuntime) $ \rtPtr -> do
-                code <- entryFun rtPtr
-                putStrLn $ "exit code " ++ show code
+              withForeignPtr (cRuntimeState initRt) $ \rtPtr -> do
+                entryFun rtPtr
 
 verifyModuleOrFail :: String -> Module -> IO ()
 verifyModuleOrFail label m = do

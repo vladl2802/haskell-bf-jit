@@ -5,7 +5,7 @@ module Exec.SimpleJit.Build (emitProgram) where
 import Exec.SimpleJit.Ast (BFOptCommand (..), BFOptProgram, ShiftSpec (..))
 import Exec.SimpleJit.Common (MonadLLVM, cellAlign, i32Lit, i64Lit)
 import Exec.SimpleJit.Runtime (loadCurPtr, loadTapeBegin, loadTapeEnd, storeCurPtr, loadPanicFn, loadWriteFn, loadReadFn)
-import LLVM.AST (Operand)
+import LLVM.AST (Operand, Name)
 import qualified LLVM.AST.IntegerPredicate as IP
 import LLVM.IRBuilder.Instruction as I
 import LLVM.IRBuilder.Monad (emitBlockStart, freshName)
@@ -118,7 +118,8 @@ emitShiftSpecBoundsCheck rt (ShiftSpec _ l r) = do
 
 emitPanicAndReturn :: MonadLLVM m => Operand -> String -> m ()
 emitPanicAndReturn rt msgText = do
-  msg <- globalStringPtr msgText "bf_panic_msg"
+  name <- freshName "bf_panic_msg"
+  msg <- globalStringPtr msgText name
   fPanic <- loadPanicFn rt
   rt' <- bitcast rt (T.ptr T.i8)
   _ <- call fPanic [(rt', []), (ConstantOperand msg, [])]
