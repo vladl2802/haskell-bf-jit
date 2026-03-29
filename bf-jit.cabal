@@ -59,3 +59,20 @@ executable bf-jit-exe
     , bytestring
     , llvm-party
   default-language: Haskell2010
+
+test-suite bf-jit-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  other-modules:
+      Paths_bf_jit
+  autogen-modules:
+      Paths_bf_jit
+  hs-source-dirs:
+      test
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
+  build-depends:
+      QuickCheck
+    , base >=4.13 && <4.15
+    , bf-jit
+    , hspec
+  default-language: Haskell2010
