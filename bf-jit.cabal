@@ -1,0 +1,61 @@
+cabal-version: 2.2
+
+-- This file has been generated from package.yaml by hpack version 0.39.1.
+--
+-- see: https://github.com/sol/hpack
+
+name:           bf-jit
+version:        0.1.0.0
+description:    Please see the README on GitHub at <https://github.com/githubuser/bf-jit#readme>
+homepage:       https://github.com/githubuser/bf-jit#readme
+bug-reports:    https://github.com/githubuser/bf-jit/issues
+author:         Author name here
+maintainer:     example@example.com
+copyright:      2026 Author name here
+license:        BSD-3-Clause
+license-file:   LICENSE
+build-type:     Simple
+extra-source-files:
+    README.md
+    CHANGELOG.md
+
+source-repository head
+  type: git
+  location: https://github.com/githubuser/bf-jit
+
+library
+  exposed-modules:
+      Exec.SimpleJit.Ast
+      Exec.SimpleJit.Build
+      Exec.SimpleJit.Common
+      Exec.SimpleJit.Run
+      Exec.SimpleJit.Runtime
+      Parse
+  other-modules:
+      Paths_bf_jit
+  autogen-modules:
+      Paths_bf_jit
+  hs-source-dirs:
+      src
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
+  build-depends:
+      base >=4.13 && <4.15
+    , bytestring
+    , llvm-party
+  default-language: Haskell2010
+
+executable bf-jit-exe
+  main-is: Main.hs
+  other-modules:
+      Paths_bf_jit
+  autogen-modules:
+      Paths_bf_jit
+  hs-source-dirs:
+      app
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -Wall
+  build-depends:
+      base >=4.13 && <4.15
+    , bf-jit
+    , bytestring
+    , llvm-party
+  default-language: Haskell2010

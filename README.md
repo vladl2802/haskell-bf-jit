@@ -1,1 +1,1 @@
-# haskell-bf-jit
+# bf-jit
